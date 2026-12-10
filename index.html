@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rakija i Sneg · Novogodišnji CS 1.6 server</title>
+<meta name="description" content="Rakija i Sneg, novogodišnji Counter-Strike 1.6 public server iz Srbije. Božićne mape, zimski skinovi, praznična muzika, 2x2 mape, anti-cheat. IP: cs.rakijaisneg.net">
+<meta name="theme-color" content="#0b0d29">
+<meta property="og:title" content="Rakija i Sneg · Novogodišnji CS 1.6 server">
+<meta property="og:description" content="Božićne mape, zimski skinovi, praznična muzika i dobra ekipa. IP: cs.rakijaisneg.net">
+<meta property="og:image" content="img/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="preload" href="fonts/Oswald-Bold.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face { font-family: "Oswald"; src: url("fonts/Oswald-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Alfa"; src: url("fonts/AlfaSlabOne-Regular.ttf") format("truetype"); font-display: swap; }
+
+:root {
+  --night: #0b0d29; --night2: #141640; --indigo: #1c1b52; --violet: #3d3378;
+  --peach: #f2907c; --red: #e2323c; --red2: #b01620; --amber: #ffb000;
+  --snow: #f4f6ff; --mist: #a9aed8; --line: rgba(156,161,208,.22);
+  --glass: rgba(20,22,64,.55); --hud: #ffb000; --cs: #4dff6a;
+  --r: 18px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; overflow-x: hidden; overflow-x: clip; } /* iOS pans sideways unless html clips too (the tilted marquee is wider than the screen) */
+body {
+  margin: 0; background: var(--night); color: var(--snow);
+  font: 400 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden; overflow-x: clip;
+}
+h1, h2, h3, .o { font-family: "Oswald", Impact, "Arial Narrow", sans-serif; font-weight: 700; letter-spacing: .04em; }
+a { color: inherit; }
+img { max-width: 100%; height: auto; display: block; -webkit-user-drag: none; user-select: none; }
+a, button, .gun, .shot, .soc, .card, .stat, .marquee { -webkit-user-drag: none; }
+body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; } /* text is copied with buttons, not by selecting */
+::selection { background: var(--red); color: #fff; }
+
+/* ---------- snow canvas ---------- */
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+/* ---------- nav ---------- */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+  display: flex; align-items: center; gap: 28px; padding: 12px clamp(16px, 4vw, 48px);
+  transition: background .3s, backdrop-filter .3s, box-shadow .3s;
+}
+nav.solid { background: rgba(11,13,41,.72); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--line); }
+nav .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: "Alfa", serif; font-size: 20px; color: var(--snow); }
+nav .brand img { width: 38px; height: 38px; }
+nav .brand span { color: var(--red); }
+nav ul { list-style: none; display: flex; gap: 22px; margin: 0 0 0 auto; padding: 0; }
+nav ul a { text-decoration: none; font-family: "Oswald", sans-serif; letter-spacing: .12em; font-size: 14px; color: var(--mist); position: relative; }
+nav ul a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: -4px; height: 2px; background: var(--amber); transition: right .25s; }
+nav ul a:hover { color: var(--snow); }
+nav ul a:hover::after { right: 0; }
+nav .lang { border: 0; background: none; cursor: pointer; font: 700 13px "Oswald", sans-serif; letter-spacing: .12em; text-decoration: none; color: var(--snow); padding: 7px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); transition: background .2s; }
+nav .lang:hover { background: rgba(255,255,255,.1); }
+@media (max-width: 860px) { nav ul { display: none; } nav .lang { margin-left: auto; } }
+@media (max-width: 420px) { nav { gap: 10px; } nav .brand { font-size: 17px; } nav .btn.sm { padding: 9px 12px; font-size: 13px; } }
+
+/* ---------- buttons ---------- */
+.btn {
+  --c: var(--red); --c2: var(--red2);
+  display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; white-space: nowrap; border: 0; border-radius: 12px; cursor: pointer;
+  font: 700 16px "Oswald", sans-serif; letter-spacing: .12em; text-decoration: none; color: #fff;
+  background: linear-gradient(180deg, var(--c), var(--c2)); box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 0 rgba(226,50,60,0);
+  position: relative; overflow: hidden; transition: transform .15s, box-shadow .25s;
+}
+.btn::before { /* shine sweep */
+  content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); transform: skewX(-20deg);
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 0 rgba(0,0,0,.35), 0 0 28px color-mix(in srgb, var(--c) 70%, transparent); }
+.btn:hover::before { animation: shine .8s; }
+.btn:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.btn.sm { padding: 10px 18px; font-size: 14px; }
+.btn.discord { --c: #6d78ff; --c2: #4752c4; }
+.btn.ghost { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px var(--line); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+@keyframes shine { to { left: 130%; } }
+@keyframes shineLoop { 0% { left: -60%; } 30%, 100% { left: 130%; } }
+
+/* ---------- hero ---------- */
+.hero {
+  position: relative; min-height: 100svh; display: grid; place-items: center; text-align: center;
+  padding: 96px 20px 120px; overflow: hidden; isolation: isolate;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg stroke='%234dff6a' stroke-width='2'%3E%3Cpath d='M20 4v11M20 25v11M4 20h11M25 20h11'/%3E%3C/g%3E%3C/svg%3E") 20 20, crosshair;
+}
+.hero .sky { position: absolute; inset: -8% -2% 0; background: url("img/scene.svg") center bottom / cover no-repeat; z-index: -3; will-change: transform; }
+.hero::after { /* fade into page */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; z-index: -1;
+  background: linear-gradient(transparent, var(--night));
+}
+.hero .glow { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; z-index: -2; filter: blur(60px); opacity: .35;
+  background: radial-gradient(circle, var(--violet), transparent 65%); top: -20vmax; left: 50%; translate: -50% 0; animation: breathe 8s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .55; scale: 1.08; } }
+#lights { position: absolute; top: 0; left: 0; width: 100%; height: 160px; z-index: 1; pointer-events: none; }
+#lights .bulb { animation: twinkle 2.4s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: 1; } 50% { opacity: .6; } }
+
+.hero-inner { position: relative; z-index: 2; max-width: 980px; }
+.emblem { width: min(210px, 48vw); margin: 0 auto 4px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.55)); animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-14px) rotate(-1.5deg); } }
+.wordmark { width: min(720px, 92vw); margin: 0 auto; filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
+.tagline { font-family: "Oswald", sans-serif; color: var(--amber); letter-spacing: .32em; font-size: clamp(13px, 2.1vw, 20px); margin: 6px 0 26px; text-shadow: 0 0 18px rgba(255,176,0,.45); }
+.tagline .typed::after { content: "▌"; animation: blink 1s steps(1) infinite; margin-left: 2px; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.ipbox { position: relative; display: inline-flex; align-items: stretch; gap: 8px; padding: 8px; border-radius: 20px; margin-bottom: 8px;
+  background: rgba(8,10,32,.55); backdrop-filter: blur(12px);
+  box-shadow: 0 18px 50px rgba(0,0,0,.45), 0 0 46px rgba(226,50,60,.16); }
+.ipbox::before { /* gradient hairline border */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,176,0,.75), rgba(255,255,255,.1) 38%, rgba(255,255,255,.1) 62%, rgba(226,50,60,.8));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.addr { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; text-align: left; padding: 9px 16px 9px 18px;
+  border: 0; border-radius: 14px; background: rgba(255,255,255,.04); color: var(--snow); cursor: pointer; transition: background .2s; }
+.addr:hover { background: rgba(255,255,255,.09); }
+.addr .lbl { display: flex; align-items: center; gap: 7px; font: 700 10px "Oswald"; letter-spacing: .3em; color: var(--amber); }
+.addr .lbl i { width: 7px; height: 7px; border-radius: 50%; background: var(--cs); box-shadow: 0 0 8px var(--cs); }
+.addr code { grid-column: 1; font: 700 clamp(19px, 3vw, 26px)/1.2 "Oswald", sans-serif; letter-spacing: .04em; }
+.addr .cp { grid-column: 2; grid-row: 1 / span 2; width: 34px; height: 34px; padding: 8px; border-radius: 10px; background: rgba(255,255,255,.07);
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .75; transition: opacity .2s, background .2s, color .2s; }
+.addr:hover .cp { opacity: 1; background: rgba(255,176,0,.2); color: var(--amber); }
+.addr .cp .ok, .addr.ok .cp .copy { display: none; }
+.addr.ok .cp .ok { display: inline; }
+.addr.ok .cp { color: var(--cs); background: rgba(77,255,106,.15); opacity: 1; }
+.join { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; padding: 0 26px; border-radius: 14px; white-space: nowrap;
+  font: 700 16px "Oswald"; letter-spacing: .14em; color: #fff; text-decoration: none; background: linear-gradient(180deg, #f04650, var(--red2));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 24px rgba(226,50,60,.45); transition: transform .15s, box-shadow .2s; }
+.join:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 32px rgba(226,50,60,.7); }
+.join:active { transform: translateY(1px); }
+.join svg { width: 16px; height: 16px; }
+.join::before { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; transform: skewX(-20deg);
+  background: linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent); animation: shineLoop 3.2s 1s infinite; }
+@media (max-width: 560px) { .ipbox { display: flex; flex-direction: column; width: 100%; } .join { justify-content: center; padding: 14px; } }
+.cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.socials { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+.socials a { --c: #6d78ff; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px; text-decoration: none;
+  font: 700 13px "Oswald"; letter-spacing: .12em; color: var(--snow); background: rgba(0,0,0,.35); backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); transition: transform .2s, background .2s, box-shadow .2s; }
+.socials a:hover { transform: translateY(-3px); background: color-mix(in srgb, var(--c) 35%, rgba(0,0,0,.4)); box-shadow: inset 0 0 0 1px var(--c), 0 0 20px color-mix(in srgb, var(--c) 45%, transparent); }
+.socials svg { width: 18px; height: 18px; fill: #fff; }
+@media (max-width: 520px) { .socials span { display: none; } .socials a { padding: 10px; } }
+.live { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font: 700 13px "Oswald"; letter-spacing: .18em; color: var(--mist); }
+.live i { width: 9px; height: 9px; border-radius: 50%; background: var(--cs); box-shadow: 0 0 0 0 var(--cs); animation: ping 1.6s infinite; }
+@keyframes ping { 70% { box-shadow: 0 0 0 10px rgba(77,255,106,0); } 100% { box-shadow: 0 0 0 0 rgba(77,255,106,0); } }
+.scroll-hint { position: absolute; bottom: 34px; left: 50%; translate: -50% 0; z-index: 2; width: 26px; height: 42px; border: 2px solid var(--mist); border-radius: 14px; opacity: .7; }
+.scroll-hint::after { content: ""; position: absolute; left: 50%; top: 8px; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: var(--amber); animation: wheel 1.6s infinite; }
+@keyframes wheel { 80%,100% { transform: translateY(14px); opacity: 0; } }
+
+/* bullet holes + muzzle sparks in hero */
+.hole { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle, #000 0 30%, #2a2420 38%, rgba(60,50,40,.6) 52%, transparent 70%);
+  animation: holefade 5s forwards; }
+.spark { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; z-index: 3; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 8%, #ffd36b 18%, rgba(255,120,0,.6) 34%, transparent 62%); animation: spark .18s forwards; }
+@keyframes spark { from { transform: scale(.4); } to { transform: scale(1.4); opacity: 0; } }
+@keyframes holefade { 0%,80% { opacity: 1; } 100% { opacity: 0; } }
+.shake { animation: shake .12s; }
+@keyframes shake { 30% { transform: translate(2px,-2px); } 60% { transform: translate(-2px,1px); } }
+
+/* ---------- marquee ---------- */
+.marquee { position: relative; z-index: 3; overflow: hidden; border-block: 1px solid var(--line); background: linear-gradient(90deg, #1a0f2e, #2a0f22, #1a0f2e); transform: rotate(-1.4deg) scale(1.03); margin: -30px 0 40px; }
+.marquee .track { display: flex; gap: 46px; width: max-content; padding: 14px 0; animation: marquee 38s linear infinite; font: 700 22px "Oswald"; letter-spacing: .2em; color: var(--snow); }
+.marquee .track span:nth-child(odd) { color: var(--amber); }
+.marquee:hover .track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* ---------- sections ---------- */
+section { position: relative; padding: 90px clamp(16px, 5vw, 64px); max-width: 1240px; margin: 0 auto; }
+.kicker { font: 700 13px "Oswald"; letter-spacing: .34em; color: var(--amber); }
+.title { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; margin: 8px 0 14px; }
+.title em { font-style: normal; font-family: "Alfa", serif; letter-spacing: .01em; color: var(--red); text-shadow: 0 0 30px rgba(226,50,60,.35); }
+.lead { color: var(--mist); max-width: 640px; margin: 0 0 40px; }
+.center { text-align: center; } .center .lead { margin-inline: auto; }
+
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* ---------- stats (HUD) ---------- */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 22px; border-radius: 22px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+.stat { position: relative; padding: 26px 28px 24px; transition: background .3s; }
+.stat + .stat { box-shadow: inset 1px 0 0 var(--line); }
+.stat:hover { background: rgba(255,176,0,.05); }
+.stat svg { width: 22px; height: 22px; padding: 10px; box-sizing: content-box; border-radius: 12px; fill: none; stroke: var(--amber); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  background: rgba(255,176,0,.1); box-shadow: inset 0 0 0 1px rgba(255,176,0,.22); margin-bottom: 14px; display: block; }
+.stat b { display: block; font: 700 clamp(40px, 5vw, 56px)/1 "Oswald"; color: var(--hud); text-shadow: 0 0 22px rgba(255,176,0,.45); }
+.stat span { display: block; margin-top: 6px; font: 700 12px "Oswald"; letter-spacing: .22em; color: var(--mist); }
+@media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; } .stat:nth-child(3) { box-shadow: inset 0 1px 0 var(--line); } .stat:nth-child(4) { box-shadow: inset 1px 0 0 var(--line), inset 0 1px 0 var(--line); } .stat { padding: 20px; } }
+
+/* ---------- features ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.card {
+  position: relative; padding: 26px 24px 24px; border-radius: var(--r); background: var(--glass); backdrop-filter: blur(6px);
+  box-shadow: inset 0 0 0 1px var(--line); transition: transform .25s, box-shadow .25s; transform-style: preserve-3d; overflow: hidden;
+}
+.card::before { /* mouse spotlight */
+  content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(255,176,0,.14), transparent 45%);
+}
+.card:hover { box-shadow: inset 0 0 0 1px rgba(255,176,0,.45), 0 20px 50px rgba(0,0,0,.4); }
+.card:hover::before { opacity: 1; }
+.card .ic { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; margin-bottom: 14px;
+  background: linear-gradient(145deg, rgba(226,50,60,.25), rgba(255,176,0,.12)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.card h3 { margin: 0 0 6px; font-size: 21px; }
+.card p { margin: 0; color: var(--mist); font-size: 15.5px; }
+.card code, .cmd code { color: var(--amber); font: 700 14px ui-monospace, Consolas, monospace; }
+
+/* ---------- arsenal ---------- */
+.arsenal { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.arsenal .gun { flex: 1 1 320px; max-width: 400px; }
+.gun {
+  position: relative; border-radius: var(--r); padding: 22px; cursor: pointer; overflow: hidden; user-select: none;
+  background: radial-gradient(120% 90% at 50% 120%, rgba(226,50,60,.18), transparent 60%), var(--glass);
+  box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .25s;
+}
+.gun:hover { box-shadow: inset 0 0 0 1px rgba(226,50,60,.6), 0 0 40px rgba(226,50,60,.2); }
+.gun .pic { height: 150px; margin-top: 20px; display: grid; place-items: center; position: relative; }
+.gun .pic::after { /* ground shadow, like a dropped weapon */
+  content: ""; position: absolute; left: 12%; right: 12%; bottom: 2px; height: 14px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); z-index: 0; }
+.gun .body { position: relative; display: inline-block; z-index: 1; transform: rotate(-4deg); transition: transform .3s; }
+.gun:hover .body { transform: rotate(-2deg) translateY(-6px) scale(1.04); }
+.gun .body img { max-height: 135px; max-width: 100%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.55)); }
+.gun.fire .body { animation: recoil .14s; }
+@keyframes recoil { 30% { transform: translate(-10px, -3px) rotate(-7deg); } }
+.gun .flash { position: absolute; width: 70px; height: 34px; margin: -17px 0 0 -6px; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 12% 50%, #fff 0 10%, #ffe28a 22%, rgba(255,150,30,.75) 42%, transparent 70%);
+  clip-path: polygon(0 50%, 40% 0, 34% 38%, 100% 50%, 34% 62%, 40% 100%); transform-origin: 6px 50%; }
+.gun.fire .flash { animation: flash .11s; }
+@keyframes flash { 0% { opacity: 1; transform: scale(.7); } 100% { opacity: 0; transform: scale(1.35); } }
+.gun .shell { position: absolute; width: 4px; height: 10px; border-radius: 1px; opacity: 0; pointer-events: none;
+  background: linear-gradient(#ffe08a, #b07a1c); }
+.gun.fire .shell { animation: shell .55s cubic-bezier(.2,.6,.4,1); }
+@keyframes shell { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(34px, 30px) rotate(540deg); } }
+.gun .swipe { position: absolute; inset: -10% -5%; opacity: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.75) 50%, transparent 65%); }
+.gun.fire .swipe { animation: swipe .2s; }
+@keyframes swipe { from { opacity: 1; transform: translateX(-40%); } to { opacity: 0; transform: translateX(40%); } }
+.gun h3 { margin: 6px 0 0; font-size: 22px; display: flex; justify-content: space-between; align-items: baseline; }
+.gun h3 small { font: 700 12px "Oswald"; letter-spacing: .2em; color: var(--amber); }
+.gun .meter { display: grid; grid-template-columns: 86px 1fr; gap: 6px 10px; margin-top: 12px; font: 700 12px "Oswald"; letter-spacing: .14em; color: var(--mist); align-items: center; }
+.gun .meter i { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); position: relative; overflow: hidden; }
+.gun .meter i::after { content: ""; position: absolute; inset: 0; width: var(--v); background: linear-gradient(90deg, var(--red), var(--amber)); transform-origin: left; transform: scaleX(0); transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.gun.in .meter i::after { transform: scaleX(1); }
+.gun .ammo { position: absolute; top: 18px; right: 20px; font: 700 18px "Oswald"; color: var(--hud); text-shadow: 0 0 12px rgba(255,176,0,.5); }
+
+
+/* ---------- gallery ---------- */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.shot { margin: 0; position: relative; border-radius: var(--r); overflow: hidden; aspect-ratio: 16/9; cursor: zoom-in; box-shadow: 0 10px 30px rgba(0,0,0,.4); background: var(--indigo); }
+.shot img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s cubic-bezier(.2,.7,.2,1), filter .4s; filter: saturate(.9); }
+.shot:hover img { transform: scale(1.08); filter: saturate(1.15); }
+.shot figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 16px 12px; background: linear-gradient(transparent, rgba(5,6,20,.9));
+  font: 700 18px "Oswald"; letter-spacing: .12em; text-align: center; }
+.shot.big { grid-column: span 2; grid-row: span 2; }
+@media (max-width: 640px) { .shot.big { grid-column: auto; grid-row: auto; } }
+.pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.pill { padding: 7px 14px; border-radius: 999px; font: 700 13px "Oswald"; letter-spacing: .12em; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--line); }
+.pill.hot { background: rgba(226,50,60,.18); box-shadow: inset 0 0 0 1px rgba(226,50,60,.5); }
+
+dialog { border: 0; padding: 0; background: transparent; max-width: min(1280px, 94vw); }
+dialog::backdrop { background: rgba(5,6,20,.88); backdrop-filter: blur(6px); }
+dialog img { border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+dialog p { text-align: center; font: 700 20px "Oswald"; letter-spacing: .14em; color: var(--snow); }
+
+/* ---------- join steps ---------- */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; counter-reset: s; }
+.step { position: relative; padding: 30px 24px 24px; border-radius: var(--r); background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); }
+.step::before { counter-increment: s; content: "0" counter(s); position: absolute; top: -18px; right: 18px; font: 700 64px/1 "Oswald"; color: transparent; -webkit-text-stroke: 1.5px rgba(255,176,0,.5); }
+.step h3 { margin: 0 0 8px; font-size: 21px; }
+.step p { margin: 0; color: var(--mist); font-size: 15.5px; }
+.console { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #05060f; box-shadow: inset 0 0 0 1px #2a2e55; font: 14px ui-monospace, Consolas, monospace; color: #c8ffd0; cursor: pointer; }
+.console::before { content: "] "; color: var(--cs); }
+
+/* ---------- commands terminal ---------- */
+.term { border-radius: var(--r); overflow: hidden; background: rgba(5,6,15,.85); box-shadow: inset 0 0 0 1px #2a2e55, 0 30px 70px rgba(0,0,0,.45); }
+.term .bar { display: flex; gap: 8px; align-items: center; padding: 12px 16px; background: #10122e; border-bottom: 1px solid #2a2e55; font: 700 12px "Oswald"; letter-spacing: .2em; color: var(--mist); }
+.term .bar i { width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
+.term .bar i:nth-child(2) { background: var(--amber); } .term .bar i:nth-child(3) { background: var(--cs); }
+.term .bar span { margin-left: 10px; }
+.cmd { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.cmd div { display: flex; gap: 14px; align-items: baseline; padding: 14px 20px; border-bottom: 1px dashed #23264a; cursor: pointer; transition: background .2s; }
+.cmd div:hover { background: rgba(255,176,0,.06); }
+.cmd code { min-width: 140px; font-size: 15px; }
+.cmd span { color: var(--mist); font-size: 15px; }
+
+/* ---------- countdown ---------- */
+.countdown { text-align: center; border-radius: 28px; padding: 60px 20px; position: relative; overflow: hidden;
+  background: radial-gradient(80% 120% at 50% 0%, rgba(226,50,60,.28), transparent 60%), linear-gradient(180deg, var(--indigo), var(--night2));
+  box-shadow: inset 0 0 0 1px var(--line); }
+.clock { display: flex; justify-content: center; gap: clamp(10px, 3vw, 28px); margin-top: 18px; flex-wrap: wrap; }
+.clock div { min-width: clamp(76px, 16vw, 130px); padding: 16px 8px 12px; border-radius: 16px; background: rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.clock b { display: block; font: 700 clamp(40px, 8vw, 76px)/1 "Oswald"; color: var(--snow); text-shadow: 0 0 24px rgba(255,255,255,.25); font-variant-numeric: tabular-nums; }
+.clock span { font: 700 12px "Oswald"; letter-spacing: .26em; color: var(--amber); }
+
+/* ---------- community ---------- */
+.social { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.soc { --c: #6d78ff; display: flex; flex-direction: column; gap: 6px; padding: 24px; border-radius: var(--r); text-decoration: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 26%, transparent), rgba(20,22,64,.6) 60%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+  transition: transform .25s, box-shadow .25s; }
+.soc:hover { transform: translateY(-6px); box-shadow: inset 0 0 0 1px var(--c), 0 18px 40px color-mix(in srgb, var(--c) 30%, transparent); }
+.soc svg { width: 34px; height: 34px; fill: #fff; margin-bottom: 8px; }
+.soc b { font: 700 22px "Oswald"; letter-spacing: .06em; }
+.soc span { color: var(--mist); font-size: 14.5px; }
+.soc small { margin-top: auto; padding-top: 10px; font: 700 12px "Oswald"; letter-spacing: .16em; color: color-mix(in srgb, var(--c) 60%, #fff); }
+
+/* ---------- footer ---------- */
+footer { position: relative; margin-top: 60px; padding: 120px 20px 40px; text-align: center; color: var(--mist); font-size: 14px; overflow: hidden; }
+footer .hill { position: absolute; left: -5%; right: -5%; top: 0; height: 120px; background: radial-gradient(60% 100% at 50% 100%, #e8ebff, #c9cdef 60%, transparent 61%); opacity: .12; }
+footer .brand { font-family: "Alfa"; font-size: 30px; color: var(--snow); }
+footer .brand span { color: var(--red); }
+footer p { margin: 6px 0; }
+
+/* toast */
+/* live server panel */
+.now { position: relative; display: grid; grid-template-columns: 1.25fr 1fr; gap: 26px; padding: 32px; border-radius: 22px; overflow: hidden; isolation: isolate;
+  background: var(--night2); box-shadow: inset 0 0 0 1px var(--line), 0 30px 80px -30px rgba(0,0,0,.85); min-height: 300px; }
+.now[hidden] { display: none; }
+.now::before { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(11,13,41,.94) 0%, rgba(11,13,41,.72) 48%, rgba(11,13,41,.4) 100%), linear-gradient(0deg, rgba(11,13,41,.8), transparent 55%); }
+.now::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--red), var(--amber) 45%, transparent); }
+.now-map { position: absolute; inset: 0; z-index: -2; background: center / cover no-repeat; filter: saturate(1.15); animation: kb 28s ease-in-out infinite alternate; }
+@keyframes kb { from { transform: scale(1.04); } to { transform: scale(1.14) translateX(-2%); } }
+@media (prefers-reduced-motion: reduce) { .now-map { animation: none; } }
+.now-info { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.now-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.now-top .live { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; background: rgba(77,255,106,.12); box-shadow: inset 0 0 0 1px rgba(77,255,106,.45);
+  color: var(--cs); font: 700 12px "Oswald"; letter-spacing: .2em; }
+.now .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cs); animation: ping 1.6s infinite; }
+.now-info h3 { font-size: clamp(28px, 4vw, 46px); margin: 12px 0 20px; letter-spacing: .05em; line-height: 1.1; overflow-wrap: anywhere; text-shadow: 0 4px 30px rgba(0,0,0,.7); }
+.now-meta { display: flex; flex-wrap: wrap; row-gap: 12px; margin-bottom: 18px; }
+.now-meta div { padding: 0 24px; box-shadow: inset 1px 0 0 var(--line); }
+.now-meta div:first-child { padding-left: 0; box-shadow: none; }
+.now-meta b { display: block; font: 700 28px/1.1 "Oswald"; color: var(--hud); text-shadow: 0 0 14px rgba(255,176,0,.4); font-variant-numeric: tabular-nums; }
+.now-meta span { font: 700 11px "Oswald"; letter-spacing: .2em; color: var(--mist); }
+.pbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 22px; max-width: 420px; }
+.pbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cs), var(--amber)); box-shadow: 0 0 10px rgba(77,255,106,.6); transition: width .8s; }
+.now-info .btn { align-self: flex-start; }
+.now-side { display: flex; flex-direction: column; min-width: 0; padding: 18px 20px; border-radius: 16px; background: rgba(8,9,26,.6);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.now-head { display: flex; justify-content: space-between; padding: 0 4px 10px; border-bottom: 1px solid var(--line); font: 700 11px "Oswald"; letter-spacing: .22em; color: var(--mist); }
+.now-list { list-style: none; margin: 0; padding: 4px 0 0; max-height: 280px; overflow: auto; counter-reset: p; }
+.now-list li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.05); font-size: 15px; counter-increment: p; }
+.now-list li:last-child { border-bottom: 0; }
+.now-list li::before { content: counter(p); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 "Oswald"; color: var(--mist); background: rgba(255,255,255,.07); }
+.now-list li:nth-child(1)::before { background: linear-gradient(180deg, #ffd760, #e09a00); color: #2a1a00; box-shadow: 0 0 12px rgba(255,176,0,.55); }
+.now-list li:nth-child(2)::before { background: linear-gradient(180deg, #eef1ff, #9aa2c4); color: #141640; }
+.now-list li:nth-child(3)::before { background: linear-gradient(180deg, #f4b07c, #b0602c); color: #241000; }
+.now-list li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-list li b { min-width: 40px; padding: 2px 10px; border-radius: 99px; text-align: center; font: 700 14px "Oswald"; color: var(--amber); background: rgba(255,176,0,.1); }
+.now-list li.free { color: var(--mist); opacity: .45; font-size: 14px; counter-increment: none; }
+.now-list li.free::before { content: "+"; background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--mist); }
+.now-list .empty { color: var(--mist); font-size: 15px; display: block; counter-increment: none; }
+.now-list .empty::before { content: none; }
+@media (max-width: 760px) { .now { grid-template-columns: 1fr; padding: 22px; } .now-meta div { padding: 0 16px; } .now-meta div:last-child { flex-basis: 100%; padding-left: 0; box-shadow: none; } }
+
+#toast { position: fixed; left: 50%; bottom: 30px; translate: -50% 120px; z-index: 60; padding: 12px 22px; border-radius: 12px;
+  background: var(--cs); color: #052b0c; font: 700 15px "Oswald"; letter-spacing: .12em; transition: translate .35s cubic-bezier(.2,.9,.3,1.3); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+#toast.show { translate: -50% 0; }
+
+#sound { position: fixed; right: 18px; bottom: 18px; z-index: 45; width: 46px; height: 46px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(20,22,64,.8); color: var(--snow); font-size: 20px; box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<nav id="nav">
+  <a class="brand" href="#top"><img src="img/icon.png" alt="">Rakija <span>i</span> Sneg</a>
+  <ul>
+    <li><a href="#server">SERVER</a></li>
+    <li><a href="#ekipa">EKIPA</a></li>
+    <li><a href="#arsenal">ARSENAL</a></li>
+    <li><a href="#mape">MAPE</a></li>
+    <li><a href="#komande">KOMANDE</a></li>
+  </ul>
+  <button class="lang" id="langBtn" type="button" title="English">EN</button>
+  <a class="btn sm" href="steam://connect/cs.rakijaisneg.net:27015">IGRAJ ODMAH</a>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="sky" id="sky"></div>
+  <div class="glow"></div>
+  <svg id="lights" viewBox="0 0 1600 160"></svg>
+
+  <div class="hero-inner">
+    <img class="emblem" src="img/logo.png" alt="Rakija i Sneg grb" width="512" height="512">
+    <h1 style="margin:0"><img class="wordmark" src="img/wordmark.svg" alt="Rakija i Sneg" width="1000" height="230"></h1>
+    <p class="tagline">&gt; <span class="typed" id="typed"></span></p>
+
+    <div class="ipbox">
+      <button type="button" class="addr" data-copy="cs.rakijaisneg.net" title="Kopiraj IP" aria-label="Kopiraj IP">
+        <span class="lbl"><i></i>IP SERVERA</span>
+        <code id="ip">cs.rakijaisneg.net</code>
+        <svg class="cp" viewBox="0 0 24 24" aria-hidden="true"><g class="copy"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></g><path class="ok" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </button>
+      <a class="join" href="steam://connect/cs.rakijaisneg.net:27015"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>UĐI NA SERVER</a>
+    </div>
+
+    <div class="socials"><a href="https://discord.rakijaisneg.net" target="_blank" rel="noopener" style="--c:#6d78ff" title="Discord" aria-label="Discord"><svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.9 12.9 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg><span>Discord</span></a><a href="https://steam.rakijaisneg.net" target="_blank" rel="noopener" style="--c:#66c0f4" title="Steam grupa" aria-label="Steam grupa"><svg viewBox="0 0 24 24"><path d="M12 0a12 12 0 0 0-11.9 10.8l6.4 2.7a3.4 3.4 0 0 1 2-.6l2.9-4.2a4.5 4.5 0 1 1 4.5 4.6l-4.1 3a3.4 3.4 0 0 1-6.7.8L.5 15.2A12 12 0 1 0 12 0zM7.5 18.2l-1.5-.6a2.5 2.5 0 1 0 1.3-3.4l1.5.6a1.9 1.9 0 0 1-1.3 3.4zm11.3-9.5a3 3 0 1 0-3 3 3 3 0 0 0 3-3zm-5.2 0a2.3 2.3 0 1 1 2.3 2.3 2.3 2.3 0 0 1-2.3-2.3z"/></svg><span>Steam grupa</span></a><a href="https://fbpage.rakijaisneg.net" target="_blank" rel="noopener" style="--c:#1877f2" title="FB stranica" aria-label="FB stranica"><svg viewBox="0 0 24 24"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg><span>FB stranica</span></a><a href="https://fbgroup.rakijaisneg.net" target="_blank" rel="noopener" style="--c:#e2323c" title="FB grupa" aria-label="FB grupa"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1a4.2 4.2 0 0 1 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg><span>FB grupa</span></a></div>
+    <div class="live" id="liveHero"><i></i><span>STEAM I NON-STEAM · KLIKNI I PUCAJ</span></div>
+  </div>
+  <div class="scroll-hint" aria-hidden="true"></div>
+</header>
+
+<div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
+
+<!-- ================= SERVER + STATS ================= -->
+<section id="server" style="padding-top:40px">
+  <div class="now reveal" id="now" hidden>
+    <div class="now-map" id="nowBg"></div>
+    <div class="now-info">
+      <div class="now-top"><span class="live"><i class="dot"></i>UŽIVO</span><span class="kicker">SADA NA SERVERU</span></div>
+      <h3 id="nowMap">...</h3>
+      <div class="now-meta">
+        <div><b id="nowPlayers">0/32</b><span>IGRAČA</span></div>
+        <div><b id="nowTime">--:--</b><span>DO KRAJA MAPE</span></div>
+        <div><b id="nowNext">-</b><span>SLEDEĆA MAPA</span></div>
+      </div>
+      <div class="pbar"><i id="nowBar"></i></div>
+      <a class="btn sm" href="steam://connect/cs.rakijaisneg.net:27015">PRIDRUŽI SE</a>
+    </div>
+    <div class="now-side">
+      <div class="now-head"><span>IGRAČ</span><span>FRAGOVI</span></div>
+      <ol class="now-list" id="nowList"></ol>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat reveal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><b data-count="32">0</b><span>SLOTA</span></div>
+    <div class="stat reveal" style="--d:.1s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l5 7h-3l4 6h-3l3 5H6l3-5H6l4-6H7z"/><path d="M12 20v2"/></svg><b data-count="15" data-suffix="+">0</b><span>BOŽIĆNIH MAPA</span></div>
+    <div class="stat reveal" style="--d:.2s"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><b data-count="25">0</b><span>JEZIKA U ČETU</span></div>
+    <div class="stat reveal" style="--d:.3s"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><b data-count="24" data-suffix="/7">0</b><span>UVEK ONLINE</span></div>
+  </div>
+</section>
+
+<!-- ================= COMMUNITY ================= -->
+<section id="ekipa">
+  <div class="reveal">
+    <div class="kicker">EKIPA</div>
+    <h2 class="title">Pridruži se <em>ekipi</em></h2>
+    <p class="lead">Novosti, druženje, dogovor za partiju i prijava varalica, sve na jednom mestu.</p>
+  </div>
+  <div class="social">
+    <a class="soc reveal" href="https://discord.rakijaisneg.net" target="_blank" rel="noopener" style="--c:#6d78ff">
+      <svg viewBox="0 0 24 24"><path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.9 19.9 0 0 0 6 3l1.3-2.1a12.9 12.9 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12.2 0l.5.4a12.9 12.9 0 0 1-2 1l1.3 2.1a19.8 19.8 0 0 0 6-3c.5-5.2-.9-9.7-3.6-13.7zM8 15.3c-1.2 0-2.2-1.1-2.2-2.4S6.8 10.5 8 10.5s2.2 1.1 2.2 2.4-1 2.4-2.2 2.4zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4z"/></svg>
+      <b>Discord</b><span>Ekipa za igru, novosti i status servera uživo.</span><small>DISCORD.RAKIJAISNEG.NET →</small></a>
+    <a class="soc reveal" style="--d:.08s;--c:#66c0f4" href="https://steam.rakijaisneg.net" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M12 0a12 12 0 0 0-11.9 10.8l6.4 2.7a3.4 3.4 0 0 1 2-.6l2.9-4.2a4.5 4.5 0 1 1 4.5 4.6l-4.1 3a3.4 3.4 0 0 1-6.7.8L.5 15.2A12 12 0 1 0 12 0zM7.5 18.2l-1.5-.6a2.5 2.5 0 1 0 1.3-3.4l1.5.6a1.9 1.9 0 0 1-1.3 3.4zm11.3-9.5a3 3 0 1 0-3 3 3 3 0 0 0 3-3zm-5.2 0a2.3 2.3 0 1 1 2.3 2.3 2.3 2.3 0 0 1-2.3-2.3z"/></svg>
+      <b>Steam grupa</b><span>Pozivi na event-e i obaveštenja direktno u Steam.</span><small>STEAM.RAKIJAISNEG.NET →</small></a>
+    <a class="soc reveal" style="--d:.16s;--c:#1877f2" href="https://fbpage.rakijaisneg.net" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>
+      <b>FB stranica</b><span>Snimci, najave i najbolji momenti sa servera.</span><small>FBPAGE.RAKIJAISNEG.NET →</small></a>
+    <a class="soc reveal" style="--d:.24s;--c:#e2323c" href="https://fbgroup.rakijaisneg.net" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0h-1a4.2 4.2 0 0 1 2 3.5V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/></svg>
+      <b>FB grupa</b><span>Zajednica igrača: pitaj, nađi ekipu, pošalji klip.</span><small>FBGROUP.RAKIJAISNEG.NET →</small></a>
+  </div>
+</section>
+
+
+<!-- ================= FEATURES ================= -->
+<section>
+  <div class="reveal">
+    <div class="kicker">ZAŠTO BAŠ OVDE</div>
+    <h2 class="title">Stari dobri 1.6, <em>pod snegom</em></h2>
+    <p class="lead">Klasičan public kakav pamtiš iz igraonice, samo sa jelkama, lampicama, rakijom i ekipom koja ne vara. Server je u Evropi, ping nizak, mape se skidaju za par sekundi.</p>
+  </div>
+  <div class="grid" id="features">
+    <div class="card reveal"><div class="ic">🎄</div><h3>Božićne mape</h3><p>Dust2, Inferno, Nuke, Mirage i još, sve pod snegom, sa jelkama, poklonima i lampicama. Pravljene ručno, bez gubitka FPS-a.</p></div>
+    <div class="card reveal" style="--d:.05s"><div class="ic">🎅</div><h3>Zimski skinovi</h3><p>Novogodišnji modeli za AK, M4, AWP, nož i ostalo, plus Deda Mraz kape na glavama.</p></div>
+    <div class="card reveal" style="--d:.1s"><div class="ic">🎶</div><h3>Praznična muzika</h3><p>Novogodišnje melodije na serveru. Smeta? <code>/music</code> i tišina.</p></div>
+    <div class="card reveal" style="--d:.15s"><div class="ic">👥</div><h3>Pametna rotacija</h3><p>Malo ljudi? Brze 2x2 mape. Napuni se? Prave mape. Server sam bira, a ti glasaš.</p></div>
+    <div class="card reveal" style="--d:.2s"><div class="ic">🗳️</div><h3>/rtv glasanje</h3><p>Ne sviđa ti se mapa? <code>/rtv</code>, nominuj svoju i neka odluči većina.</p></div>
+    <div class="card reveal" style="--d:.25s"><div class="ic">🛡️</div><h3>Anti-cheat</h3><p>ReAimDetector, Rechecker i WH blocker. Varalice lete napolje, admini su tu.</p></div>
+    <div class="card reveal" style="--d:.3s"><div class="ic">🏆</div><h3>Rang i statistika</h3><p><code>/rank</code>, <code>/top15</code>, damager na ekranu i brojač kilova. Vidi ko je stvarno najbolji.</p></div>
+    <div class="card reveal" style="--d:.35s"><div class="ic">💣</div><h3>Bomb timer</h3><p>Odbrojavanje C4 na ekranu, <code>/rs</code> reset skora i zvukovi ubistava po izboru.</p></div>
+    <div class="card reveal" style="--d:.4s"><div class="ic">🌍</div><h3>25 jezika</h3><p>Poruke servera na tvom jeziku, automatski po zemlji, ili biraj sam sa <code>/lang</code>.</p></div>
+    <div class="card reveal" style="--d:.45s"><div class="ic">⚡</div><h3>Brz download</h3><p>FastDL: mape, skinovi i zvukovi se skidaju odmah, bez čekanja na 20 KB/s.</p></div>
+    <div class="card reveal" style="--d:.5s"><div class="ic">💤</div><h3>Anti-AFK</h3><p>Ko spava ide u spektatore, bomba ne ostaje zaglavljena kod AFK igrača.</p></div>
+    <div class="card reveal" style="--d:.55s"><div class="ic">🖥️</div><h3>Web panel</h3><p>Admini upravljaju serverom preko Steam logina sa telefona. Brza reakcija, fer igra.</p></div>
+  </div>
+</section>
+
+<!-- ================= ARSENAL ================= -->
+<section id="arsenal">
+  <div class="reveal center">
+    <div class="kicker">ARSENAL</div>
+    <h2 class="title">Klikni i <em>opali</em></h2>
+    <p class="lead">Pravi skinovi sa servera. Klikni na pušku da čuješ kako puca.</p>
+  </div>
+  <div class="arsenal" id="guns"></div>
+</section>
+
+<!-- ================= MAPS ================= -->
+<section id="mape">
+  <div class="reveal">
+    <div class="kicker">MAPE</div>
+    <h2 class="title">Poznate mape, <em>novogodišnje</em> izdanje</h2>
+    <p class="lead">Svaka mapa je ručno ukrašena: sneg na krovovima, lampice preko ulica, jelke na spawnu. Prolazi i pozicije ostaju isti, znaš ih napamet.</p>
+  </div>
+  <div class="gallery" id="gallery"></div>
+  <div class="pills reveal">
+    <span class="pill hot">2x2 DUST2</span><span class="pill hot">2x2 TRAIN</span><span class="pill hot">2x2 NUKE</span><span class="pill hot">2x2 MIRAGE</span>
+    <span class="pill">AWP_INDIA</span><span class="pill">AIM_MAP</span><span class="pill">+ /RTV NOMINACIJE</span>
+  </div>
+</section>
+
+<!-- ================= JOIN ================= -->
+<section>
+  <div class="reveal center">
+    <div class="kicker">KAKO DA UĐEŠ</div>
+    <h2 class="title">Tri koraka do <em>B-a</em></h2>
+  </div>
+  <div class="steps">
+    <div class="step reveal"><h3>Upali CS 1.6</h3><p>Steam ili non-Steam verzija, svejedno. Server prima sve klijente.</p></div>
+    <div class="step reveal" style="--d:.1s"><h3>Otvori konzolu</h3><p>Pritisni <b>~</b> i ukucaj (klikni da kopiraš):</p><div class="console" data-copy="connect cs.rakijaisneg.net">connect cs.rakijaisneg.net</div></div>
+    <div class="step reveal" style="--d:.2s"><h3>Dodaj u favorite</h3><p>Find Servers → Favorites → Add. Ili samo klikni <b>Uđi na server</b> gore ako imaš Steam.</p></div>
+  </div>
+</section>
+
+<!-- ================= COMMANDS ================= -->
+<section id="komande">
+  <div class="reveal">
+    <div class="kicker">KOMANDE</div>
+    <h2 class="title">Kucaj u <em>čet</em></h2>
+    <p class="lead">Najkorisnije komande na serveru. Klikni na komandu da je kopiraš.</p>
+  </div>
+  <div class="term reveal">
+    <div class="bar"><i></i><i></i><i></i><span>RAKIJA_I_SNEG :: SAY</span></div>
+    <div class="cmd" id="cmds"></div>
+  </div>
+</section>
+
+<!-- ================= COUNTDOWN ================= -->
+<section>
+  <div class="countdown reveal">
+    <div class="kicker" id="cdKicker">DO NOVE GODINE</div>
+    <h2 class="title" id="cdTitle">Dočekaj <em>2027.</em> na serveru</h2>
+    <div class="clock" id="clock">
+      <div><b id="cd-d">00</b><span>DANA</span></div>
+      <div><b id="cd-h">00</b><span>SATI</span></div>
+      <div><b id="cd-m">00</b><span>MINUTA</span></div>
+      <div><b id="cd-s">00</b><span>SEKUNDI</span></div>
+    </div>
+  </div>
+</section>
+
+
+<footer>
+  <div class="hill"></div>
+  <div class="brand">Rakija <span>i</span> Sneg</div>
+  <p class="o" style="letter-spacing:.24em;color:var(--amber)">SREĆNA NOVA GODINA I BOŽIĆ</p>
+  <p>cs.rakijaisneg.net · Counter-Strike 1.6 · ReHLDS</p>
+  <p style="opacity:.6">Counter-Strike je zaštitni znak kompanije Valve. Ovo je nezvanični zajednički server.</p>
+</footer>
+
+<dialog id="lightbox"><img alt=""><p></p></dialog>
+<div id="toast">KOPIRANO!</div>
+<button id="sound" type="button" title="Zvuk pucanja">🔊</button>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- language: Serbian is in the HTML, English swaps text in place ---------- */
+// HTML text fragments, keyed by the Serbian text with whitespace collapsed. New Serbian text? Add its English here.
+const EN = {
+  "EKIPA": "COMMUNITY", "MAPE": "MAPS", "KOMANDE": "COMMANDS", "IGRAJ ODMAH": "PLAY NOW",
+  "IP SERVERA": "SERVER IP", "UĐI NA SERVER": "JOIN SERVER",
+  "Steam grupa": "Steam group", "FB stranica": "FB page", "FB grupa": "FB group",
+  "Pridruži se": "Join the", "ekipi": "crew",
+  "Novosti, druženje, dogovor za partiju i prijava varalica, sve na jednom mestu.": "News, hanging out, setting up matches and reporting cheaters, all in one place.",
+  "Ekipa za igru, novosti i status servera uživo.": "Find people to play with, news and live server status.",
+  "Pozivi na event-e i obaveštenja direktno u Steam.": "Event invites and announcements right in Steam.",
+  "Snimci, najave i najbolji momenti sa servera.": "Clips, announcements and the best moments from the server.",
+  "Zajednica igrača: pitaj, nađi ekipu, pošalji klip.": "Player community: ask around, find a team, share a clip.",
+  "SLOTA": "SLOTS", "BOŽIĆNIH MAPA": "CHRISTMAS MAPS", "JEZIKA U ČETU": "CHAT LANGUAGES", "UVEK ONLINE": "ALWAYS ONLINE",
+  "SADA NA SERVERU": "ON THE SERVER NOW", "UŽIVO": "LIVE", "IGRAČ": "PLAYER", "FRAGOVI": "FRAGS", "IGRAČA": "PLAYERS", "DO KRAJA MAPE": "MAP TIME LEFT", "SLEDEĆA MAPA": "NEXT MAP", "PRIDRUŽI SE": "JOIN NOW",
+  "ZAŠTO BAŠ OVDE": "WHY PLAY HERE", "Stari dobri 1.6,": "Good old 1.6,", "pod snegom": "under the snow",
+  "Klasičan public kakav pamtiš iz igraonice, samo sa jelkama, lampicama, rakijom i ekipom koja ne vara. Server je u Evropi, ping nizak, mape se skidaju za par sekundi.":
+    "The classic public server you remember from the gaming café, now with Christmas trees, lights, rakija and a crew that doesn't cheat. Hosted in Europe, low ping, maps download in seconds.",
+  "Božićne mape": "Christmas maps",
+  "Dust2, Inferno, Nuke, Mirage i još, sve pod snegom, sa jelkama, poklonima i lampicama. Pravljene ručno, bez gubitka FPS-a.": "Dust2, Inferno, Nuke, Mirage and more, all under snow with trees, presents and lights. Hand-made, with no FPS loss.",
+  "Zimski skinovi": "Winter skins",
+  "Novogodišnji modeli za AK, M4, AWP, nož i ostalo, plus Deda Mraz kape na glavama.": "Christmas models for the AK, M4, AWP, knife and more, plus Santa hats on every head.",
+  "Praznična muzika": "Holiday music", "Novogodišnje melodije na serveru. Smeta?": "Christmas tunes on the server. Not your thing?", "i tišina.": "and it's quiet.",
+  "Pametna rotacija": "Smart rotation",
+  "Malo ljudi? Brze 2x2 mape. Napuni se? Prave mape. Server sam bira, a ti glasaš.": "Few players? Fast 2x2 maps. Full server? Full maps. The server picks, you vote.",
+  "/rtv glasanje": "/rtv voting", "Ne sviđa ti se mapa?": "Don't like the map?", ", nominuj svoju i neka odluči većina.": ", nominate yours and let the majority decide.",
+  "ReAimDetector, Rechecker i WH blocker. Varalice lete napolje, admini su tu.": "ReAimDetector, Rechecker and a WH blocker. Cheaters get thrown out, admins are around.",
+  "Rang i statistika": "Ranks and stats",
+  ", damager na ekranu i brojač kilova. Vidi ko je stvarno najbolji.": ", on-screen damage and a kill counter. See who is really the best.",
+  "Odbrojavanje C4 na ekranu,": "C4 countdown on screen,", "reset skora i zvukovi ubistava po izboru.": "to reset your score, plus kill sounds of your choice.",
+  "25 jezika": "25 languages", "Poruke servera na tvom jeziku, automatski po zemlji, ili biraj sam sa": "Server messages in your language, set by your country, or pick one yourself with",
+  "Brz download": "Fast downloads", "FastDL: mape, skinovi i zvukovi se skidaju odmah, bez čekanja na 20 KB/s.": "FastDL: maps, skins and sounds download right away, no waiting at 20 KB/s.",
+  "Ko spava ide u spektatore, bomba ne ostaje zaglavljena kod AFK igrača.": "AFK players go to spectators, and the bomb never stays stuck with someone who is away.",
+  "Admini upravljaju serverom preko Steam logina sa telefona. Brza reakcija, fer igra.": "Admins run the server from their phones with a Steam login. Quick response, fair play.",
+  "Klikni i": "Click and", "opali": "fire", "Pravi skinovi sa servera. Klikni na pušku da čuješ kako puca.": "Real skins from the server. Click a gun to hear it fire.",
+  "TERORISTI": "TERRORISTS", "KANTERI": "CTs", "SNAJPER": "SNIPER", "PIŠTOLJ": "PISTOL", "NOŽ": "KNIFE", "BLIZU": "MELEE",
+  "ŠTETA": "DAMAGE", "BRZINA": "FIRE RATE", "PRECIZNOST": "ACCURACY",
+  "Poznate mape,": "Classic maps,", "novogodišnje": "Christmas", "izdanje": "edition",
+  "Svaka mapa je ručno ukrašena: sneg na krovovima, lampice preko ulica, jelke na spawnu. Prolazi i pozicije ostaju isti, znaš ih napamet.":
+    "Every map is decorated by hand: snow on the rooftops, lights across the streets, trees at spawn. Routes and spots stay the same, so you already know them by heart.",
+  "KLASIK": "CLASSIC", "BOŽIĆ": "CHRISTMAS", "ZIMA": "WINTER", "JELKA": "TREE", "NOĆ": "NIGHT", "+ /RTV NOMINACIJE": "+ /RTV NOMINATIONS", "25 JEZIKA": "25 LANGUAGES",
+  "KAKO DA UĐEŠ": "HOW TO JOIN", "Tri koraka do": "Three steps to", "B-a": "B site",
+  "Upali CS 1.6": "Launch CS 1.6", "Steam ili non-Steam verzija, svejedno. Server prima sve klijente.": "Steam or non-Steam, it doesn't matter. The server accepts every client.",
+  "Otvori konzolu": "Open the console", "Pritisni": "Press", "i ukucaj (klikni da kopiraš):": "and type (click to copy):",
+  "Dodaj u favorite": "Add to favorites", "Find Servers → Favorites → Add. Ili samo klikni": "Find Servers → Favorites → Add. Or just click",
+  "Uđi na server": "Join server", "gore ako imaš Steam.": "above if you have Steam.",
+  "Kucaj u": "Type in", "čet": "chat", "Najkorisnije komande na serveru. Klikni na komandu da je kopiraš.": "The most useful server commands. Click a command to copy it.",
+  "tvoj rang na serveru": "your rank on the server", "najboljih 15 igrača": "top 15 players", "statistika runde": "round stats", "reset skora": "reset your score",
+  "glasanje za sledeću mapu": "vote for the next map", "uključi/isključi muziku": "music on/off", "zvukovi ubistava": "kill sounds", "izbor jezika": "choose your language",
+  "link za Discord": "Discord link", "koliko je ostalo do kraja mape": "time left on this map", "koja mapa je sledeća": "which map is next", "naše stranice": "our pages",
+  "DANA": "DAYS", "SATI": "HOURS", "MINUTA": "MINUTES", "SEKUNDI": "SECONDS",
+  "SREĆNA NOVA GODINA I BOŽIĆ": "MERRY CHRISTMAS & HAPPY NEW YEAR",
+  "Counter-Strike je zaštitni znak kompanije Valve. Ovo je nezvanični zajednički server.": "Counter-Strike is a trademark of Valve Corporation. This is an unofficial community server.",
+  "Rakija i Sneg grb": "Rakija i Sneg emblem", "Kopiraj IP": "Copy IP", "Zvuk pucanja": "Gunshot sound",
+};
+// Text that scripts write at runtime.
+const TX = {
+  sr: { title: "Rakija i Sneg · Novogodišnji CS 1.6 server", copied: "KOPIRANO",
+        typed: ["32 SLOTA · 24/7", "SRBIJA · BALKAN", "BOŽIĆNE MAPE", "BEZ VARALICA", "RAKIJA I SNEG"],
+        idle: "STEAM I NON-STEAM · KLIKNI I PUCAJ", restart: "SERVER SE RESTARTUJE · PROBAJ ZA MINUT",
+        live: (p, m, map) => `${p}/${m} IGRAČA · ${map} · KLIKNI I PUCAJ`, inGame: n => `${n} igrača u igri.`,
+        empty: "Server je prazan. Budi prvi i povedi ekipu!", free: "Slobodno mesto",
+        ny: "DO NOVE GODINE", nyTitle: y => `Dočekaj <em>${y}.</em> na serveru`, xmas: "DO BOŽIĆA", xmasTitle: y => `Srećna <em>${y}.</em> Božić stiže` },
+  en: { title: "Rakija i Sneg · Christmas CS 1.6 server", copied: "COPIED",
+        typed: ["32 SLOTS · 24/7", "SERBIA · BALKANS", "CHRISTMAS MAPS", "NO CHEATERS", "RAKIJA I SNEG"],
+        idle: "STEAM & NON-STEAM · CLICK TO SHOOT", restart: "SERVER IS RESTARTING · TRY AGAIN IN A MINUTE",
+        live: (p, m, map) => `${p}/${m} PLAYERS · ${map} · CLICK TO SHOOT`, inGame: n => `${n} players in game.`,
+        empty: "The server is empty. Be the first and bring your friends!", free: "Open slot",
+        ny: "UNTIL NEW YEAR", nyTitle: y => `Ring in <em>${y}</em> on the server`, xmas: "UNTIL ORTHODOX CHRISTMAS", xmasTitle: y => `Happy <em>${y}</em>! Christmas is coming` },
+};
+// ?lang=en wins, then the saved choice, otherwise Serbian.
+let LANG = new URLSearchParams(location.search).get("lang") || localStorage.getItem("lang") || "sr";
+if (!TX[LANG]) LANG = "sr";
+const t = k => TX[LANG][k];
+const ATTR_EN = [[/ zimski skin$/, " winter skin"], [/, novogodišnja verzija$/, ", Christmas edition"]];
+const onLang = []; // re-render hooks for script-made text
+const srText = new WeakMap(), key = v => v.replace(/\s+/g, " ").trim();
+function applyLang() {
+  const en = LANG === "en";
+  document.documentElement.lang = en ? "en" : "sr-Latn";
+  document.title = t("title");
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode());) {
+    if (n.parentElement.closest("script,style")) continue;
+    let sr = srText.get(n);
+    if (sr === undefined) { if (!(key(n.nodeValue) in EN)) continue; sr = n.nodeValue; srText.set(n, sr); }
+    n.nodeValue = en ? sr.replace(/\S(?:[\s\S]*\S)?/, () => EN[key(sr)]) : sr;
+  }
+  for (const el of document.querySelectorAll("[alt],[title],[aria-label]")) for (const a of ["alt", "title", "aria-label"]) {
+    if (!el.hasAttribute(a) || el.id === "langBtn") continue;
+    const d = "sr" + a.replace("-", ""), sr = el.dataset[d] ?? el.getAttribute(a);
+    let v = EN[sr];
+    if (v === undefined) for (const [re, r] of ATTR_EN) if (re.test(sr)) v = sr.replace(re, r);
+    if (v === undefined) continue;
+    el.dataset[d] = sr; el.setAttribute(a, en ? v : sr);
+  }
+  const b = $("#langBtn"); b.textContent = en ? "SR" : "EN"; b.title = en ? "Srpski" : "English";
+  onLang.forEach(f => f());
+}
+
+/* ---------- data ---------- */
+const MAPS = [
+  ["de_dust2", "Dust2", true], ["de_inferno", "Inferno"], ["de_nuke", "Nuke"],
+  ["de_mirage", "Mirage"], ["de_dust", "Dust"], ["de_aztec", "Aztec"],
+  ["de_cpl_mill", "CPL Mill"], ["de_piranesi", "Piranesi"],
+  ["de_train", "Train"], ["de_cbble", "Cobble"], ["cs_italy", "Italy"],
+  ["cs_militia", "Militia"], ["cs_assault", "Assault"], ["awp_india", "AWP India"],
+  ["aim_map", "Aim Map"],
+];
+const CMDS = [
+  ["/rank", "tvoj rang na serveru"], ["/top15", "najboljih 15 igrača"], ["/me  /hp", "statistika runde"],
+  ["/rs", "reset skora"], ["/rtv", "glasanje za sledeću mapu"], ["/music", "uključi/isključi muziku"],
+  ["/sounds", "zvukovi ubistava"], ["/lang", "izbor jezika"], ["/discord", "link za Discord"],
+  ["timeleft", "koliko je ostalo do kraja mape"], ["nextmap", "koja mapa je sledeća"], ["/fb  /steam", "naše stranice"],
+];
+/* weapons: renders of the server's xmas v_ models (landing_src/render_mdl.py); muzzle mx,my and ejection ex,ey in % of the image */
+const GUNS = [
+  { n: "AK-47", t: "TERORISTI", ammo: "30 / 90", img: "ak47", cd: 100, mx: 99, my: 34, ex: 47, ey: 18, s: { "ŠTETA": 86, "BRZINA": 72, "PRECIZNOST": 58 } },
+  { n: "M4A1", t: "KANTERI", ammo: "30 / 90", img: "m4a1", cd: 90, mx: 99, my: 42.5, ex: 38, ey: 28, s: { "ŠTETA": 70, "BRZINA": 80, "PRECIZNOST": 76 } },
+  { n: "AWP", t: "SNAJPER", ammo: "10 / 30", img: "awp", cd: 1450, mx: 99, my: 50, ex: 36, ey: 26, s: { "ŠTETA": 100, "BRZINA": 18, "PRECIZNOST": 98 } },
+  { n: "DEAGLE", t: "PIŠTOLJ", ammo: "7 / 35", img: "deagle", cd: 225, mx: 98.5, my: 23, ex: 45, ey: 8, s: { "ŠTETA": 90, "BRZINA": 45, "PRECIZNOST": 64 } },
+  { n: "NOŽ", t: "BLIZU", ammo: "∞", img: "knife", cd: 400, s: { "ŠTETA": 65, "BRZINA": 100, "PRECIZNOST": 100 } },
+];
+
+/* ---------- build DOM ---------- */
+$("#marquee").innerHTML = (() => {
+  const w = ["DUST2", "INFERNO", "NUKE", "MIRAGE", "AZTEC", "CPL MILL", "PIRANESI", "2x2", "AWP_INDIA", "AIM_MAP", "/RTV", "ANTI-CHEAT", "25 JEZIKA", "RAKIJA", "SNEG"];
+  const one = w.map(x => `<span>${x}</span><span>❄</span>`).join("");
+  return one + one;
+})();
+
+$("#gallery").innerHTML = MAPS.map(([f, n, big], i) =>
+  `<figure class="shot reveal${big ? " big" : ""}" style="--d:${(i % 4) * .07}s" data-full="img/maps/${f}.webp">
+     <img src="img/maps/${f}.webp" alt="${n}, novogodišnja verzija" loading="lazy"><figcaption>${n.toUpperCase()}</figcaption></figure>`).join("");
+
+$("#cmds").innerHTML = CMDS.map(([c, d]) => `<div data-copy="${c.split(" ")[0]}"><code>${c}</code><span>${d}</span></div>`).join("");
+
+$("#guns").innerHTML = GUNS.map((g, i) => {
+  const meters = Object.entries(g.s).map(([k, v]) => `<span>${k}</span><i style="--v:${v}%"></i>`).join("");
+  const fx = g.mx ? `<i class="flash" style="left:${g.mx}%;top:${g.my}%"></i><i class="shell" style="left:${g.ex}%;top:${g.ey}%"></i>` : `<i class="swipe"></i>`;
+  return `<div class="gun reveal" style="--d:${i * .07}s" data-i="${i}" role="button" tabindex="0" aria-label="${g.n}">
+    <span class="ammo">${g.ammo}</span>
+    <div class="pic"><span class="body"><img src="img/guns/${g.img}.webp" alt="${g.n} zimski skin" loading="lazy">${fx}</span></div>
+    <h3>${g.n}<small>${g.t}</small></h3>
+    <div class="meter">${meters}</div>
+  </div>`;
+}).join("");
+
+/* ---------- string lights (catenary) ---------- */
+(() => {
+  const svg = $("#lights"), cols = ["#e2323c", "#4dff6a", "#ffb000", "#4aa8ff", "#ff5fd2", "#fff4d6"];
+  // drawn in real pixels so bulbs never stretch; strands meet at shared anchors
+  function draw() {
+    const W = innerWidth, H = 160, strands = Math.max(1, Math.round(W / 520)), step = W / strands;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    let defs = cols.map((c, i) => `<radialGradient id="lg${i}"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join("");
+    let wires = "", bulbs = "", n = 0;
+    for (let k = 0; k < strands; k++) {
+      const x0 = k * step, x2 = x0 + step, y0 = 14, y2 = 14, cx = (x0 + x2) / 2, cy = 14 + Math.min(80, step * .14) * 2;
+      wires += `<path d="M${x0} ${y0}Q${cx} ${cy} ${x2} ${y2}" stroke="#4a4468" stroke-width="2" fill="none"/>`;
+      const count = Math.max(4, Math.round(step / 68));
+      for (let j = 1; j < count; j++, n++) {
+        const t = j / count, u = 1 - t;
+        const x = u * u * x0 + 2 * u * t * cx + t * t * x2, y = u * u * y0 + 2 * u * t * cy + t * t * y2;
+        const ci = n % cols.length, rot = (n % 2 ? 9 : -9), d = ((n * 7) % 11) / 4;
+        bulbs += `<g class="bulb" style="animation-delay:${d}s" transform="rotate(${rot} ${x} ${y}) translate(${x} ${y}) scale(1.4) translate(${-x} ${-y})">
+          <circle cx="${x}" cy="${y + 16}" r="22" fill="url(#lg${ci})"/>
+          <rect x="${x - 3.5}" y="${y - 1}" width="7" height="7" rx="1.5" fill="#2b2d3a"/>
+          <path d="M${x - 4.5} ${y + 6}C${x - 8} ${y + 12} ${x - 5} ${y + 22} ${x} ${y + 25}C${x + 5} ${y + 22} ${x + 8} ${y + 12} ${x + 4.5} ${y + 6}Z" fill="${cols[ci]}"/>
+          <ellipse cx="${x - 2}" cy="${y + 12}" rx="1.4" ry="3.5" fill="#fff" opacity=".65"/></g>`;
+      }
+    }
+    svg.innerHTML = `<defs>${defs}</defs>${wires}${bulbs}`;
+  }
+  draw();
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(draw, 150); });
+})();
+
+/* ---------- typed tagline ---------- */
+(() => {
+  const el = $("#typed");
+  if (reduce) { el.textContent = t("typed")[0]; onLang.push(() => el.textContent = t("typed")[0]); return; }
+  let w = 0, c = 0, del = false;
+  (function tick() {
+    const words = t("typed"); w %= words.length;
+    const s = words[w]; c = Math.min(c, s.length);
+    el.textContent = s.slice(0, c);
+    if (!del && c === s.length) { del = true; return setTimeout(tick, 1800); }
+    if (del && c === 0) { del = false; w = (w + 1) % words.length; }
+    c += del ? -1 : 1;
+    setTimeout(tick, del ? 35 : 80);
+  })();
+})();
+
+/* ---------- snow ---------- */
+(() => {
+  if (reduce) return;
+  const cv = $("#snow"), ctx = cv.getContext("2d");
+  let W, H, flakes = [];
+  const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+  size(); addEventListener("resize", size);
+  const N = Math.min(160, Math.round(innerWidth / 9));
+  for (let i = 0; i < N; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2.4 + .6, v: Math.random() * .7 + .3, a: Math.random() * 6.28 });
+  let wind = 0;
+  addEventListener("mousemove", e => { wind = (e.clientX / W - .5) * 1.2; });
+  (function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (const f of flakes) {
+      f.a += .01; f.y += f.v * (f.r * .6 + .4); f.x += Math.sin(f.a) * .4 + wind * f.r * .25;
+      if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
+      if (f.x > W + 5) f.x = -5; if (f.x < -5) f.x = W + 5;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  })();
+})();
+
+/* ---------- nav + parallax ---------- */
+const sky = $("#sky");
+addEventListener("scroll", () => {
+  $("#nav").classList.toggle("solid", scrollY > 40);
+  if (!reduce && scrollY < innerHeight) sky.style.transform = `translateY(${scrollY * .35}px) scale(${1 + scrollY / 4000})`;
+}, { passive: true });
+
+/* ---------- reveal + counters ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add("in"); io.unobserve(e.target);
+  const b = e.target.querySelector("[data-count]");
+  if (b) {
+    const end = +b.dataset.count, suf = b.dataset.suffix || "", t0 = performance.now();
+    (function step(t) { const p = Math.min(1, (t - t0) / 1400); b.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))) + suf; if (p < 1) requestAnimationFrame(step); })(t0);
+  }
+}), { threshold: .15 });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+/* ---------- card spotlight + tilt ---------- */
+document.querySelectorAll(".card").forEach(c => {
+  c.addEventListener("mousemove", e => {
+    const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    c.style.setProperty("--mx", x + "px"); c.style.setProperty("--my", y + "px");
+    if (!reduce) c.style.transform = `perspective(700px) rotateX(${(y / r.height - .5) * -8}deg) rotateY(${(x / r.width - .5) * 8}deg) translateY(-4px)`;
+  });
+  c.addEventListener("mouseleave", () => c.style.transform = "");
+});
+
+/* ---------- copy ---------- */
+const toast = $("#toast");
+let tt;
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-copy]");
+  if (!el) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(el.dataset.copy).catch(() => {});
+  else { // plain http (LAN preview): the clipboard API only exists on https
+    const ta = Object.assign(document.createElement("textarea"), { value: el.dataset.copy, readOnly: true });
+    ta.style.cssText = "position:fixed;opacity:0;user-select:text;-webkit-user-select:text";
+    document.body.append(ta); ta.select(); try { document.execCommand("copy"); } catch {} ta.remove();
+  }
+  toast.textContent = t("copied") + ": " + el.dataset.copy;
+  el.classList.add("ok"); setTimeout(() => el.classList.remove("ok"), 1600);
+  toast.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("show"), 1800);
+});
+
+/* ---------- sound: original CS 1.6 weapon wavs ---------- */
+let soundOn = true;
+const SND = ["ak47-1", "m4a1-1", "awp1", "deagle-1", "knife_slash1"], KNIFE = ["knife_slash1", "knife_slash2", "knife_hitwall1"];
+[...SND, ...KNIFE].forEach(n => { const a = new Audio(`snd/${n}.wav`); a.preload = "auto"; });
+$("#sound").onclick = () => { soundOn = !soundOn; $("#sound").textContent = soundOn ? "🔊" : "🔇"; };
+function play(n, vol = .1) { // .1 amplitude = -20 dB, sounds about 30 % as loud
+  if (!soundOn) return;
+  const a = new Audio(`snd/${n}.wav`); a.volume = vol; a.play().catch(() => {}); // new element each shot so fast clicks overlap
+}
+
+/* ---------- shoot the hero ---------- */
+const hero = $(".hero");
+hero.addEventListener("click", e => {
+  if (e.target.closest("a,button,.ipbox")) return;
+  const r = hero.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const h = document.createElement("i"); h.className = "hole"; h.style.left = x + "px"; h.style.top = y + "px";
+  const s = document.createElement("i"); s.className = "spark"; s.style.left = x + "px"; s.style.top = y + "px";
+  hero.append(h, s); setTimeout(() => s.remove(), 200); setTimeout(() => h.remove(), 5100);
+  hero.classList.remove("shake"); void hero.offsetWidth; hero.classList.add("shake");
+  play("deagle-1");
+});
+
+/* ---------- fire guns ---------- */
+function fire(g) {
+  const i = +g.dataset.i, now = performance.now();
+  if (now - (g.last || 0) < GUNS[i].cd) return; // CS 1.6 fire rate: AWP can't be spammed
+  g.last = now;
+  g.classList.remove("fire"); void g.offsetWidth; g.classList.add("fire");
+  play(i === 4 ? KNIFE[Math.random() * KNIFE.length | 0] : SND[i]);
+}
+document.querySelectorAll(".gun").forEach(g => {
+  g.addEventListener("click", () => fire(g));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fire(g); } });
+});
+
+/* ---------- lightbox ---------- */
+const lb = $("#lightbox");
+document.querySelectorAll("[data-full]").forEach(f => f.addEventListener("click", () => {
+  lb.querySelector("img").src = f.dataset.full;
+  lb.querySelector("p").textContent = f.querySelector("figcaption").firstChild.textContent;
+  lb.showModal();
+}));
+lb.addEventListener("click", () => lb.close());
+
+/* ---------- live status from the game panel ---------- */
+(() => {
+  const API = "https://ap.rakijaisneg.net/api/public/status";
+  // gallery files; matched by name without the de_/cs_ prefix, dust2 before dust
+  const SHOTS = ["de_dust2", "de_inferno", "de_nuke", "de_mirage", "de_aztec", "de_cpl_mill", "de_piranesi", "de_dust",
+    "de_train", "de_cbble", "cs_italy", "cs_militia", "cs_assault", "awp_india", "aim_map"];
+  const hero = $("#liveHero span"), box = $("#now");
+  let left = 0, timer;
+  const mmss = s => s > 0 ? `${String(s / 60 | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : "--:--";
+  const pretty = m => m.replace(/_ris_v\d+$|_rin$/i, "").replace(/^(de|cs|awp|aim)_/i, "").replace(/_/g, " ").toUpperCase();
+  let last = null;
+  async function load() {
+    try { last = await (await fetch(API, { cache: "no-store" })).json(); } catch { return; } // panel unreachable: keep static text
+    left = last.timeleft | 0;
+    render();
+  }
+  onLang.push(() => render());
+  function render() {
+    const st = last;
+    if (!st) { hero.textContent = t("idle"); return; }
+    if (!st.online) { hero.textContent = t("restart"); box.hidden = true; return; }
+    hero.textContent = t("live")(st.players, st.max, pretty(st.map));
+    box.hidden = false;
+    $("#nowMap").textContent = st.map;
+    $("#nowPlayers").textContent = `${st.players}/${st.max}`;
+    $("#nowNext").textContent = st.nextmap ? pretty(st.nextmap) : "-";
+    $("#nowBar").style.width = Math.min(100, st.players / st.max * 100) + "%";
+    const shot = SHOTS.find(f => st.map.toLowerCase().includes(f.replace(/^(de|cs)_/, ""))) || "de_dust2";
+    $("#nowBg").style.backgroundImage = `url(img/maps/${shot}.webp)`;
+    const ol = $("#nowList"); ol.textContent = "";
+    if (!st.list.length) {
+      const e = document.createElement("li"); e.className = "empty";
+      e.textContent = st.players ? t("inGame")(st.players) : t("empty");
+      ol.append(e);
+    }
+    for (const p of st.list) { // names are player-controlled: textContent only
+      const li = document.createElement("li"), n = document.createElement("span"), b = document.createElement("b");
+      n.textContent = p.name; b.textContent = p.score; li.append(n, b); ol.append(li);
+    }
+    for (let i = st.list.length; st.list.length && i < 5; i++) { // pad short lists so the panel never looks empty
+      const li = document.createElement("li"); li.className = "free"; li.textContent = t("free"); ol.append(li);
+    }
+  }
+  clearInterval(timer);
+  timer = setInterval(() => { if (left > 0) left--; $("#nowTime").textContent = mmss(left); }, 1000);
+  load(); setInterval(load, 15000);
+})();
+
+/* ---------- countdown to New Year ---------- */
+(() => {
+  const y = new Date().getFullYear(), now0 = new Date();
+  // after Jan 7 count to the next New Year; Jan 1-7 count to Orthodox Christmas
+  const xmas = now0 < new Date(y, 0, 7), target = xmas ? new Date(y, 0, 7) : new Date(y + 1, 0, 1);
+  const labels = () => {
+    $("#cdKicker").textContent = t(xmas ? "xmas" : "ny");
+    $("#cdTitle").innerHTML = xmas ? t("xmasTitle")(y) : t("nyTitle")(y + 1);
+  };
+  labels(); onLang.push(labels);
+  const pad = n => String(n).padStart(2, "0");
+  (function tick() {
+    const ms = Math.max(0, target - new Date());
+    $("#cd-d").textContent = pad(Math.floor(ms / 864e5)); $("#cd-h").textContent = pad(Math.floor(ms / 36e5) % 24);
+    $("#cd-m").textContent = pad(Math.floor(ms / 6e4) % 60); $("#cd-s").textContent = pad(Math.floor(ms / 1e3) % 60);
+    setTimeout(tick, 1000);
+  })();
+})();
+
+/* ---------- nothing on the page can be dragged off by accident ---------- */
+document.addEventListener("dragstart", e => e.preventDefault());
+
+/* ---------- language switch ---------- */
+$("#langBtn").onclick = () => {
+  LANG = LANG === "en" ? "sr" : "en"; localStorage.setItem("lang", LANG);
+  applyLang();
+  document.body.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 350, easing: "ease-out" });
+};
+applyLang();
+</script>
+</body>
+</html>
